@@ -1,0 +1,15 @@
+{
+  "features_light_rows": 303568,
+  "embeddings_pca_rows": 303568,
+  "merged_raw_rows": 303568,
+  "merged_raw_unique_stocks": 4342,
+  "dropped_missing_ret": 2058,
+  "dropped_partial_2024": 3933,
+  "final_sample_rows_2006_2023": 297577,
+  "final_unique_stocks": 4341,
+  "train_2006_2022_rows": 260346,
+  "train_2006_2022_unique_stocks": 4341,
+  "holdout_2023_rows": 37231,
+  "holdout_2023_unique_stocks": 4210,
+  "unique_months_2006_2023": 215
+}

@@ -1,0 +1,812 @@
+---
+format:
+  typst:
+    toc: false
+    number-sections: true
+    section-numbering: "1.1.1"
+    include-in-header: typst-header.typ
+    keep-typ: false
+execute:
+  echo: false
+  warning: false
+---
+
+```{=typst}
+// ── Editorial Cover Page (inline on page 1, zero blank leading page) ────────
+#v(24pt)
+#text(font: "Helvetica Neue", size: 8.5pt, weight: "medium", fill: rgb("#1D4ED8"), tracking: 0.08em)[BUSINESS ANALYTICS GROUP PROJECT / FINAL REPORT]
+#v(18pt)
+#line(length: 100%, stroke: 1.5pt + rgb("#181A1F"))
+#v(30pt)
+#text(font: "Helvetica Neue", size: 25pt, weight: "semibold", fill: rgb("#181A1F"))[
+  Predicting Equity Tail Risk in China A-Shares
+]
+#v(10pt)
+#text(font: "Helvetica Neue", size: 12.8pt, weight: "regular", fill: rgb("#4B5563"))[
+  Integrating Firm Fundamentals, Behavioral Peer Spillovers, and Orthogonal News Shocks Under a Strictly Leak-Free Machine Learning Framework
+]
+#v(22pt)
+#line(length: 34%, stroke: 2pt + rgb("#1D4ED8"))
+#v(26pt)
+
+#block(
+  fill: rgb("#F8FAFC"),
+  stroke: (left: 2pt + rgb("#1D4ED8"), rest: 0.5pt + rgb("#E2E5EA")),
+  inset: (x: 14pt, y: 12pt),
+  width: 100%,
+)[
+  #text(font: "Helvetica Neue", size: 7.8pt, weight: "semibold", fill: rgb("#1D4ED8"))[EXECUTIVE SNAPSHOT / OUT-OF-SAMPLE 2023 HOLDOUT (N = 37,231 STOCK-MONTHS)]
+  #v(8pt)
+  #grid(
+    columns: (1fr, 1fr, 1fr, 1fr),
+    gutter: 12pt,
+    [
+      #text(font: "Helvetica Neue", size: 15pt, weight: "semibold", fill: rgb("#181A1F"))[0.6804]
+      #linebreak()
+      #text(font: "Helvetica Neue", size: 7.4pt, fill: rgb("#64748B"))[Severe-Risk ROC-AUC\ (LightGBM Unweighted)]
+    ],
+    [
+      #text(font: "Helvetica Neue", size: 15pt, weight: "semibold", fill: rgb("#181A1F"))[1.5550]
+      #linebreak()
+      #text(font: "Helvetica Neue", size: 7.4pt, fill: rgb("#64748B"))[Multiclass Log-Loss\ (best across 4 models)]
+    ],
+    [
+      #text(font: "Helvetica Neue", size: 15pt, weight: "semibold", fill: rgb("#1D4ED8"))[+9.97%]
+      #linebreak()
+      #text(font: "Helvetica Neue", size: 7.4pt, fill: rgb("#64748B"))[Q1 Low-Risk Net Return\ (vs +2.66% EW bench.)]
+    ],
+    [
+      #text(font: "Helvetica Neue", size: 15pt, weight: "semibold", fill: rgb("#181A1F"))[+1.77%]
+      #linebreak()
+      #text(font: "Helvetica Neue", size: 7.4pt, fill: rgb("#64748B"))[Q1 − Q5 Monthly Spread\ (t = 1.28, p = 0.226)]
+    ],
+  )
+]
+
+#v(1fr)
+#line(length: 100%, stroke: 0.6pt + rgb("#E2E5EA"))
+#v(14pt)
+#grid(
+  columns: (1.2fr, 1fr),
+  gutter: 18pt,
+  [
+    #text(font: "Helvetica Neue", size: 7.6pt, weight: "semibold", fill: rgb("#64748B"))[GROUP / TEAM ADASTRA]
+    #v(4pt)
+    #text(font: "Helvetica Neue", size: 9.8pt, fill: rgb("#181A1F"))[
+      Adriel Kourlate, Khushi Mistry\
+      Dong Zixuan, Aadithyan Sajith Kumar
+    ]
+  ],
+  [
+    #text(font: "Helvetica Neue", size: 7.6pt, weight: "semibold", fill: rgb("#64748B"))[COURSE & SUBMISSION DETAILS]
+    #v(4pt)
+    #text(font: "Helvetica Neue", size: 9.2pt, fill: rgb("#181A1F"))[
+      Instructor: Prof. Halis Sak\
+      Date: December 2026\
+      Sample: China A-Shares (2006–2023)\
+      Codebase: Python 3.13 (reproducible)
+    ]
+  ],
+)
+#v(12pt)
+#text(font: "Helvetica Neue", size: 7.3pt, fill: rgb("#64748B"))[
+  Source data: CSMAR monthly equity returns, JKP Global Factor characteristics, precomputed news embedding PCA factors, and Tversky-Kahneman prospect theory values. Proprietary raw archives excluded; all reported tables, figures, and backtests are fully endogenous and reproducible from the included Python pipeline.
+]
+#pagebreak()
+```
+
+```{=typst}
+#text(font: "Helvetica Neue", size: 12.5pt, weight: "semibold", fill: rgb("#181A1F"))[Contents]
+#v(3pt)
+#line(length: 100%, stroke: 0.75pt + rgb("#1D4ED8"))
+#v(4pt)
+#set text(size: 8.1pt)
+#set par(leading: 0.44em, spacing: 0.52em)
+#outline(title: none, indent: auto, depth: 2)
+#set text(size: 9.8pt)
+#set par(leading: 0.72em, spacing: 1.12em)
+#pagebreak()
+```
+
+# Abstract {.unnumbered}
+
+Individual retail investors drive most of the trading volume in China A-shares. That leaves many households exposed to sudden drawdowns, while banks and wealth managers still have to sort every security into five regulatory risk tiers (R1 through R5) under China Securities Regulatory Commission (CSRC) rules. Standard point-return models struggle here because monthly stock volatility is much larger than mean returns. We reframe the task as **five-class probability estimation** on 297,577 stock-month observations covering 4,341 China A-share stocks from February 2006 through December 2023.
+
+Our setup combines three strands of empirical asset pricing: firm characteristics (Sak, Huang, & Chng, 2024; Jensen, Kelly, & Pedersen, 2023), orthogonalized financial news shocks (Didisheim, Kelly, Pourmohammadi, & Tian, 2026), and behavioral peer spillovers built from prospect theory and nominal-price categories (Barberis, Mukherjee, & Wang, 2016; Liu, Wang, Wang, & Yu, 2026). To avoid look-ahead bias, we drop missing target returns and partial January 2024 rows, select features only from pre-2023 coverage, lag all peer returns ($k = 100$ nearest neighbors) by one month, and refit standardized Ridge orthogonalization (winsorized to $[-5, 5]$, $\alpha = 1{,}000$) inside each expanding walk-forward fold from 2012 through 2022.
+
+Across the 11-year walk-forward test, tree ensembles outperform regularized multinomial Logistic Regression (weighted OvR ROC-AUC of 0.5598 for Random Forest, 0.5546 for balanced LightGBM, and 0.5540 for unweighted LightGBM, vs. 0.5512 for Logistic Regression). On the untouched 2023 holdout ($N = 37{,}231$), unweighted LightGBM achieves the best calibration (log-loss 1.5550, Brier score 0.7811), highest accuracy (28.74% vs. a 20% random baseline), highest macro-F1 (0.2192), and solid severe-crash ranking (Class 4 ROC-AUC 0.6804). Exact multiclass TreeSHAP puts listing age, idiosyncratic volatility, zero-trade illiquidity, realized volatility, top-5 daily returns, and lagged price-peer momentum near the top, and two real December 2023 stock cases (`000628` and `000409`) show how individual alerts break down into readable features.
+
+Using predicted probabilities and training-only class return means ($\bar{R}_k^{\text{train}}$, 2006–2022), 2023 returns drop strictly monotonically across predicted severe-risk quintiles: Q1 (lowest risk) earns **+12.62% gross (+9.97% net of 20 bps/month friction, Sharpe 0.70, max drawdown −6.80%)**, compared with **+2.66% (Sharpe 0.14, max drawdown −10.91%)** for the equal-weighted investable universe and **−8.36%** for Q5 (highest risk). Over a single 12-month holdout, neither the Q1−Q5 spread (+1.77%/month, $t = 1.28, p = 0.226$) nor the Opportunity−Avoid spread (+1.22%/month, $t = 1.14, p = 0.277$) clears the 5% significance threshold, so we treat the 2023 returns as directional, risk-sorting evidence rather than proof of guaranteed alpha.
+
+**Author Contributions.** All four team members (Adriel Kourlate, Khushi Mistry, Dong Zixuan, and Aadithyan Sajith Kumar) collaborated jointly across project framing, empirical analysis, code verification, and final review.
+
+# Introduction and Business Motivation
+
+Retail investors generate most of the daily trading volume on the Shanghai and Shenzhen exchanges. They often chase recent winners, lottery-like price jumps, and fast news cycles, which makes sudden drops painful for household portfolios. On the banking side, wealth managers regulated by the China Securities Regulatory Commission (CSRC) have to assign products to five risk tiers (R1 Conservative through R5 Aggressive) and show that client risk profiles match the downside risk of what they buy.
+
+Typical point-return regressions do a poor job here for two practical reasons. First, monthly stock returns are noisy: in our sample, the monthly standard deviation (15.39%) is more than fourteen times the mean return (1.07%). Small estimation errors easily flip rankings and push turnover up. Second, a black-box score is hard to defend when a compliance team or a client asks why a stock got flagged as risky.
+
+Instead of trying to forecast an exact return, we predict **calibrated probabilities over five return regimes** paired with exact TreeSHAP explanations. For each stock-month, the model outputs $\hat{p}_{i,t} = (\hat{p}_{i,t,0}, \dots, \hat{p}_{i,t,4})$ across five fixed monthly return bands aligned with CSRC risk buckets: No Risk ($r \ge +5\%$), Low Risk ($0\% \le r < +5\%$), Medium Risk ($-5\% \le r < 0\%$), High Risk ($-10\% \le r < -5\%$), and Severe Risk ($r < -10\%$).
+
+From those five probabilities we can both track crash risk directly ($P(\text{Severe Risk})$) and compute an endogenous expected-return proxy using only training-period class means. Four questions guide our tests:
+
+1. **Model comparison:** Under the same expanding walk-forward setup (2012–2022) and 2023 holdout, do tree ensembles (Random Forest, LightGBM) beat regularized multinomial Logistic Regression on ranking and calibration?
+2. **Class weighting:** Does `class_weight='balanced'` improve severe-crash detection enough to justify any loss in probability calibration?
+3. **Value of extra signals:** In a four-way ablation study, what actually improves when we add behavioral peer returns, downside-panic interactions, and Ridge-orthogonalized news shocks on top of standard firm fundamentals?
+4. **Interpretability and portfolio screening:** Which features drive exact multiclass TreeSHAP scores, and do portfolios built solely from predicted probabilities separate returns monotonically after 20 bps/month trading costs?
+
+```{=typst}
+#key_finding("Scope and Reproducibility")[
+  This project started as a hackathon wealth-advisory prototype and was rebuilt as a clean Business Analytics study. We removed earlier inconsistencies so every table, figure, and backtest number in this PDF comes directly from one leak-free Python pipeline with zero external forecast files. Where results are weak or mixed, such as near-zero Ridge news predictability or limited 12-month statistical power in 2023, we report them plainly.
+]
+```
+
+# Literature Review
+
+Our modeling pipeline draws on four parts of the literature: machine learning for cross-sectional asset pricing, orthogonalized news shocks, behavioral peer spillovers, and explainable tree models.
+
+## The Factor Zoo and Machine Learning in Empirical Asset Pricing
+
+Classic empirical asset pricing established that a small set of firm characteristics, notably market capitalization and book-to-market equity, explain substantial cross-sectional variation in average stock returns beyond the single-factor capital asset pricing model (Fama & French, 1992, 1993). Subsequent decades of academic inquiry, however, generated hundreds of candidate return predictors, a proliferation famously characterized by Cochrane (2011) as a "factor zoo."
+
+Systematic multiple-testing audits demonstrate that a large fraction of published anomalies fail modern statistical hurdles: Harvey, Liu, and Zhu (2016) argue that newly proposed factors require stricter significance thresholds to offset data mining, while Hou, Xue, and Zhang (2020) document that most historical anomalies fail to replicate once microcap stocks and stringent test statistics are enforced. To standardize empirical comparison across global markets, Jensen, Kelly, and Pedersen (2023) organize 153 replicable firm characteristics into coherent economic themes using transparent construction rules that align accounting reporting dates with publicly observable trading periods.
+
+Because linear regressions struggle when confronting collinear, high-dimensional factor libraries and nonlinear economic interactions, machine learning has become a central tool in empirical finance. Gu, Kelly, and Xiu (2020) show across U.S. equities that regularized regression trees and shallow neural networks markedly improve out-of-sample return forecasts relative to ordinary least squares, attributing these gains chiefly to nonlinear interactions among volatility, liquidity, and valuation signals. Close to our own design, **Sak, Huang, and Chng (2024)** test a dynamic machine-learning portfolio over an 18-year out-of-sample period. Rather than fixing factor weights once, they combine linear and nonlinear learners and report monthly alphas of 2.14% to 2.74%, showing that limits-to-arbitrage and financial-constraint features trade places in importance across credit cycles. We adapt this idea to China A-shares by switching from point-return prediction to five calibrated downside-risk regimes and adding textual news shocks plus behavioral peer returns.
+
+## Financial Text Analytics and Orthogonal News Shocks
+
+Financial news narratives offer a timely window into corporate disclosures, regulatory interventions, and macroeconomic shocks that accounting ratios capture only after quarterly or annual publication lags. Modern natural language processing maps unstructured headlines and articles into dense vector representations using transformer language models, enabling cross-sectional integration with tabular balance-sheet panels. Yet incorporating raw news embeddings directly into return- or risk-prediction models introduces a subtle confounding problem: corporate news flow is not purely exogenous. Large, volatile, distressed, or growth-oriented firms systematically receive distinct coverage patterns that are already predictable from lagged fundamentals.
+
+**Didisheim, Kelly, Pourmohammadi, and Tian (2026)** formalize this distinction by regressing high-dimensional news representations onto prevailing firm characteristics and defining the unexplained regression residual as a "news shock." In their empirical tests, stripping out the predictable fundamental component more than doubles the monthly return-predictive power of raw text signals, with predictive persistence extending up to 18 months. They show that investor underreaction clusters around negative-tone and quantitative news topics, whereas overreaction emerges around high-attention or ambiguous stories. To implement this orthogonalization safely in high dimensions ($p = 100$ correlated firm characteristics), we employ L2-penalized Ridge regression (Hoerl & Kennard, 1970), which stabilizes coefficient estimates through shrinkage when predictors exhibit severe multicollinearity or heavy tails. We refit the Ridge parameters inside every expanding fold on data strictly prior to test year $T$, so news-shock extraction itself cannot leak future information.
+
+## Behavioral Asset Pricing, Prospect Theory, and Cross-Asset Peer Spillovers
+
+A purely rational risk-based framework struggles to explain several prominent empirical regularities in retail-dominated equity markets. In particular, Ang, Hodrick, Xing, and Zhang (2006) document that equities with elevated recent idiosyncratic volatility earn anomalously low subsequent returns, a pattern often linked to lottery-seeking demand and limits to arbitrage. Retail investors also evaluate risky gambles asymmetrically rather than through expected-utility variance. Under Cumulative Prospect Theory (Tversky & Kahneman, 1992), decision-makers judge outcomes relative to a reference point, exhibit diminishing sensitivity across both gains and losses, display pronounced loss aversion (losses hurt roughly twice as much as equivalent gains), and overweight low-probability extreme outcomes through inverse-S probability weighting functions.
+
+Building directly on this framework, **Barberis, Mukherjee, and Wang (2016)** show that when investors mentally represent a stock using its historical monthly return distribution, assets carrying high prospect-theory valuations attract excessive demand and subsequently underperform lower-TK counterparts. Complementing this distribution-based mechanism, two recent papers establish powerful **cross-asset momentum spillovers** across linked equities. First, **Ali and Hirshleifer (2020)** demonstrate that information diffuses sluggishly across firms connected through shared sell-side analyst coverage, producing substantial monthly connected-firm momentum alphas driven by limited investor attention.
+
+Second, **Liu, Wang, Wang, and Yu (2026)** introduce a direct behavioral mechanism tied to nominal share prices: because retail investors engage in categorical thinking and extrapolate from recent experiences, strong past returns among similarly priced peer stocks boost investor demand for a focal stock in the following month, yielding a long-short spread of 1.13% per month that weakens sharply after nominal stock splits disrupt price categories. In our feature engineering, we operationalize both spillover channels by constructing strictly lagged ($t-1$) equal-weighted return averages over each stock's $k = 100$ nearest cross-sectional peers in both TK valuation space and nominal share-price space.
+
+## Tree Ensembles, Bayesian Tuning, and Explainable Artificial Intelligence
+
+Decision-tree ensembles still work best on medium-sized tabular panels with missing values, heavy-tailed accounting ratios, and feature interactions. Bagging ensembles such as Random Forest (Breiman, 2001) average decorrelated deep trees grown on bootstrap samples, which cuts variance and stabilizes out-of-sample probabilities. Gradient-boosted trees like LightGBM (Ke et al., 2017) fit shallow trees sequentially to negative loss gradients using histogram binning and leaf-wise growth, handling missing values natively and running fast on hundreds of thousands of rows. Because LightGBM has several interacting regularization parameters (learning rate, leaf count, depth, subsampling, L1/L2 penalties, and minimum child size), hand-tuning is slow; we use Tree-structured Parzen Estimator (TPE) Bayesian search via Optuna (Akiba et al., 2019) on a strictly chronological validation year.
+
+In regulated banking and wealth management, predictive accuracy alone does not suffice for model governance: stakeholders require local, faithful explanations for individual risk alerts. Drawing on cooperative game theory, SHAP (SHapley Additive exPlanations; Lundberg & Lee, 2017) assigns each feature an additive attribution satisfying local accuracy, missingness, and consistency axioms. For tree ensembles, TreeSHAP (Lundberg et al., 2020) exploits tree structure to compute *exact* Shapley values in polynomial rather than exponential time, avoiding Monte Carlo approximation noise. Finally, to translate statistical predictions into economic relevance, we evaluate simulated monthly portfolios using standard risk-adjusted metrics, including the Sharpe ratio (Sharpe, 1966) and peak-to-trough maximum drawdown, net of institutional trading frictions.
+
+| Literature Stream | Key References | Core Insight / Mechanism | Role in This Study |
+| :--- | :--- | :--- | :--- |
+| Factor zoo & ML asset pricing | Cochrane (2011); Gu et al. (2020); Jensen et al. (2023); Sak et al. (2024) | Dynamic, nonlinear interaction among firm characteristics drives persistent out-of-sample predictability | Supplies the standardized JKP factor panel and motivates dynamic out-of-sample evaluation |
+| Financial NLP & news shocks | Hoerl & Kennard (1970); Didisheim et al. (2026) | Raw news overlaps with fundamentals; L2-regularized orthogonal residuals isolate pure unexpected surprises | Motivates our leak-free Ridge residualization of compressed news embedding PCs |
+| Behavioral risk & peer spillovers | Tversky & Kahneman (1992); Ang et al. (2006); Barberis et al. (2016); Ali & Hirshleifer (2020); Liu et al. (2026) | Loss aversion, idiosyncratic volatility anomalies, and categorical peer extrapolation predict cross-sectional returns | Motivates `tk_peer_reward_lag1`, `price_peer_reward_lag1` ($k=100$), and asymmetric panic features |
+| Tree ensembles & XAI | Breiman (2001); Ke et al. (2017); Akiba et al. (2019); Lundberg & Lee (2017); Lundberg et al. (2020) | Regularized GBDTs excel on tabular financial data; exact TreeSHAP yields auditable feature attributions | Grounds our 4-model comparison, Optuna TPE tuning, and client-level SHAP diagnostics |
+
+: Thematic synthesis of core literature and direct mapping to project methodology. {#tbl-lit-synthesis tbl-colwidths="[17,22,33,28]"}
+
+# Data Sources, Sample Construction, and Descriptive Statistics
+
+## Institutional Data Provenance (Non-Kaggle Sources)
+
+Consistent with course guidelines prohibiting public competition datasets such as Kaggle, all empirical inputs originate from academic and institutional financial databases covering mainland China A-share equities listed on the Shanghai and Shenzhen stock exchanges:
+
+1. **Firm Characteristics Panel (`features_light.parquet`):** Standardized monthly equity return and characteristic dataset following the Jensen, Kelly, and Pedersen (2023) Global Factor Data specification, containing 303,568 stock-month observations and 156 columns (firm identifiers, date, realized return `ret`, and 153 accounting, valuation, profitability, investment, momentum, volatility, and liquidity characteristics).
+2. **Compressed Financial News Embeddings (`embeddings_pca.parquet`):** Thirty principal components (`news_pca_0` through `news_pca_29`, 303,568 rows × 32 columns) precomputed from a 2.1 GB archive of 1,024-dimensional Chinese financial news transformer embeddings using `IncrementalPCA` (`batch_size = 20,000`), fitted exclusively on observations dated before 2023 to avoid look-ahead contamination. *Transparency note:* after generating `embeddings_pca.parquet`, the raw 2.1 GB embedding archive was removed locally to stay within storage limits; all downstream steps remain 100% reproducible directly from `embeddings_pca.parquet`.
+3. **Prospect Theory Valuations (`TK_Values_ref_rf.csv`):** Monthly Tversky-Kahneman prospect theory values (377,695 rows, February 2011 through January 2024) computed relative to the risk-free benchmark from CSMAR monthly stock returns (`TRD_Mnth.parquet`, 774,076 raw equity-month records).
+
+## Sample Filtering and Attrition Audit
+
+@tbl-attrition documents exact sample attrition from the raw merged panel through the final estimation datasets. Two hygiene corrections were enforced relative to earlier hackathon prototypes: first, **2,058 observations with missing realized return `ret` were explicitly dropped** (previously, missing values defaulted silently into Medium Risk Class 2); second, **3,933 partial January 2024 observations were excluded** so that every training and evaluation split spans complete calendar years (2006–2022 training; 2023 holdout).
+
+| Filtering Step | Rows Remaining | Rows Dropped | Unique Stocks | Period Covered |
+| :--- | ---: | ---: | ---: | :--- |
+| Raw `features_light` ∩ `embeddings_pca` merge | 303,568 | - | 4,342 | Feb 2006 – Jan 2024 |
+| Remove observations with missing target `ret` | 301,510 | 2,058 | 4,342 | Feb 2006 – Jan 2024 |
+| Restrict to complete calendar years ($\le 2023$) | **297,577** | 3,933 | **4,341** | Feb 2006 – Dec 2023 (215 mo.) |
+| Expanding training window (2006–2022) | 260,346 | - | 4,341 | Feb 2006 – Dec 2022 |
+| Untouched out-of-sample holdout (2023) | 37,231 | - | 4,210 | Jan 2023 – Dec 2023 (12 mo.) |
+
+: Sample attrition from raw institutional merge to final estimation and holdout panels. {#tbl-attrition tbl-colwidths="[36,13,12,12,27]"}
+
+## Descriptive Statistics and Target Regime Distribution
+
+@tbl-desc-stats summarizes key return, size, volatility, valuation, behavioral, engineered, and news variables across all 297,577 stock-months. Monthly returns average +1.07% with a median of −0.32% and a standard deviation of 15.39% (5th percentile −19.75%, 95th percentile +25.75%), showing the right skew and low signal-to-noise ratio typical of single A-share stocks. Firm size (`market_equity`) is similarly skewed (mean RMB 2,327.9 million vs. median RMB 832.8 million). Accounting ratios contain heavy outliers such as Altman's `z_score` (SD 101.12 vs. median 3.67) and `financial_stress` (SD 1,277.69), which is why we winsorize standardized predictors before Ridge orthogonalization. Because `TK_Values_ref_rf.csv` starts in February 2011 and needs a rolling history, `raw_tk` is missing in 39.83% of rows across 2006–2023; lagged peer rewards default to zero when a month lacks enough peers.
+
+| Variable | Description | Valid $N$ | Miss. (%) | Mean | SD | P5 | Median | P95 |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ret` | Monthly return | 297,577 | 0.00 | 0.0107 | 0.1539 | −0.1975 | −0.0032 | 0.2575 |
+| `market_equity` | Market cap (RMB M) | 297,572 | 0.00 | 2,327.9 | 7,829.9 | 205.1 | 832.8 | 7,515.8 |
+| `prc` | Share price (RMB) | 297,572 | 0.00 | 2.8394 | 5.7114 | 0.4712 | 1.6842 | 7.9687 |
+| `ivol_ff3_21d` | Idio. vol. (FF3, 21d) | 277,359 | 6.79 | 0.0217 | 0.0118 | 0.0075 | 0.0193 | 0.0439 |
+| `ivol_capm_252d` | Idio. vol. (CAPM, 252d) | 285,696 | 3.99 | 0.0247 | 0.0077 | 0.0135 | 0.0240 | 0.0383 |
+| `be_me` | Book-to-market ratio | 294,585 | 1.01 | 0.4340 | 0.6366 | 0.0763 | 0.3309 | 1.0625 |
+| `ret_1_0` | 1-month return | 292,014 | 1.87 | 0.0193 | 0.1638 | −0.1958 | 0.0026 | 0.2811 |
+| `ret_12_1` | Momentum (12–1m) | 274,866 | 7.63 | 0.1874 | 0.7304 | −0.4749 | 0.0116 | 1.4607 |
+| `z_score` | Altman Z-score | 261,663 | 12.07 | 7.2533 | 101.12 | 0.7170 | 3.6704 | 24.052 |
+| `raw_tk` | Prospect theory TK | 179,050 | 39.83 | −0.0620 | 0.0338 | −0.1095 | −0.0631 | −0.0138 |
+| `tk_peer_reward_lag1` | TK peers ($t-1, k=100$) | 297,577 | 0.00 | 0.0032 | 0.0567 | −0.0823 | 0.0000 | 0.0956 |
+| `price_peer_reward_lag1` | Price peers ($t-1, k=100$) | 297,577 | 0.00 | 0.0108 | 0.0889 | −0.1298 | 0.0057 | 0.1633 |
+| `vol_x_neg_momentum` | Asymmetric panic | 275,919 | 7.28 | 0.0010 | 0.0021 | 0.0000 | 0.0000 | 0.0048 |
+| `financial_stress` | Financial stress idx | 297,577 | 0.00 | −33.96 | 1,277.7 | −65.58 | −8.54 | 0.00 |
+| `news_pca_0` | News embed. PC 0 | 297,577 | 0.00 | −0.0383 | 9.0387 | −11.695 | 2.3804 | 9.8492 |
+| `news_pca_1` | News embed. PC 1 | 297,577 | 0.00 | −0.0019 | 3.8327 | −2.7234 | −1.5143 | 9.4878 |
+
+: Descriptive statistics for core model variables across the 2006–2023 China A-share sample ($N = 297{,}577$). {#tbl-desc-stats tbl-colwidths="[22,19,9,7,9,9,8,9,8]"}
+
+@tbl-classes compares the five return regimes in training (2006–2022) and holdout (2023). Returns were calmer in 2023 than in the full 2006–2022 history, which includes the 2008 financial crisis, the 2015 A-share leverage crash, and the 2020 pandemic shock. In 2023, both tails shrink (No Risk drops from 33.47% to 23.60%, Severe Risk from 19.26% to 12.16%), while central Medium Risk rises from 17.23% to 26.53%. This natural **prior shift** explains why unweighted and balanced class weights behave differently in Section 5.
+
+| Class | Regime Label | Return Threshold | Train $N$ | Train (%) | Train $\bar{R}_k$ (%) | Test $N$ | Test (%) | Test $\bar{R}_k$ (%) |
+| :---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | No Risk | $r_{i,t} \ge +5\%$ | 87,140 | 33.47 | +17.02 | 8,787 | 23.60 | +13.66 |
+| 1 | Low Risk | $0\% \le r_{i,t} < +5\%$ | 41,787 | 16.05 | +2.40 | 7,576 | 20.35 | +2.29 |
+| 2 | Medium Risk | $-5\% \le r_{i,t} < 0\%$ | 44,851 | 17.23 | −2.47 | 9,877 | 26.53 | −2.44 |
+| 3 | High Risk | $-10\% \le r_{i,t} < −5\%$ | 36,435 | 13.99 | −7.36 | 6,463 | 17.36 | −7.21 |
+| 4 | Severe Risk | $r_{i,t} < -10\%$ | 50,133 | 19.26 | −17.68 | 4,528 | 12.16 | −14.91 |
+
+: Five-class return regime distribution and conditional mean returns in Train (2006–2022) and Holdout (2023). {#tbl-classes tbl-colwidths="[6,14,22,10,9,10,9,9,11]"}
+
+![Monthly stock coverage from February 2006 through December 2023 (Panel A) and five-class return regime shares comparing Train 2006–2022 against Holdout 2023 (Panel B).](figures/fig1_sample_and_classes.png){#fig-sample width=100%}
+
+As shown in @fig-sample (Panel A), cross-sectional coverage expands nearly fivefold over the sample, from roughly 550 stocks per month in early 2006 to peaks approaching 4,000 stocks per month in late 2023, mirroring mainland China's IPO expansion and broadened financial-news archiving. Panel A also reveals **brief intermittent coverage troughs** (notably late 2016, early 2021, and late 2022) inherited from upstream news-embedding archive gaps; we flag this explicitly as an empirical limitation in Section 6.
+
+## Anti-Leakage Temporal Alignment Protocol
+
+To prevent look-ahead bias across every stage of estimation, five structural safeguards are enforced in code:
+
+1. **Predictor lagging ($t-1$):** Every firm characteristic, trading signal, and news-embedding component associated with prediction month $t$ reflects information available prior to month $t$, with JKP accounting statements incorporating standard reporting delays (minimum 4 months for quarterly disclosures and 6 months for annual balance sheets).
+2. **Strict peer lagging:** Both `tk_peer_reward` and `price_peer_reward` are shifted forward by one month within each `stkcd` (`shift(1)`) before entering the feature matrix; contemporaneous peer returns and `raw_tk` are excluded.
+3. **Training-only feature selection:** Candidate missingness rates used to select the top 100 non-news features are evaluated strictly on rows with $\text{year} < 2023$.
+4. **Pre-2023 PCA basis:** `IncrementalPCA` projection vectors are fitted solely on news observations dated before 2023.
+5. **Per-fold Ridge orthogonalization:** Within every expanding walk-forward fold $T \in \{2012,\dots,2022\}$, the median imputer, standard scaler, winsorizer, and Ridge regression predicting news PCs from fundamentals are fitted strictly on $\text{year} < T$ before transforming test year $T$.
+
+# Methodology
+
+Figure-free formalization of the analytical pipeline proceeds from target construction through feature orthogonalization, predictive modeling, explainability, and portfolio backtesting. Every mathematical equation below corresponds directly to the included Python source code.
+
+## Five-Class Risk Target Formulation
+
+For equity $i$ in calendar month $t$, let $r_{i,t} \in \mathbb{R}$ denote the realized monthly total return. Rather than predicting $r_{i,t}$ directly, we define an ordinal five-class target $y_{i,t} \in \{0, 1, 2, 3, 4\}$ mapped to CSRC suitability buckets (R1 through R5):
+
+$$y_{i,t} = \begin{cases} 0 \text{ (No Risk / R1)}, & r_{i,t} \ge 0.05, \\ 1 \text{ (Low Risk / R2)}, & 0.00 \le r_{i,t} < 0.05, \\ 2 \text{ (Medium Risk / R3)}, & -0.05 \le r_{i,t} < 0.00, \\ 3 \text{ (High Risk / R4)}, & -0.10 \le r_{i,t} < -0.05, \\ 4 \text{ (Severe Risk / R5)}, & r_{i,t} < -0.10. \end{cases}$$
+
+Fixed percentage boundaries ensure stable economic interpretation across market cycles and directly flag monthly tail crashes ($r_{i,t} < -10\%$).
+
+## Dimensionality Reduction and Orthogonal News Shocks
+
+Let $\mathbf{e}_{i,t} \in \mathbb{R}^{1024}$ denote the high-dimensional Chinese financial news transformer embedding for stock-month $(i,t)$. Using streaming mini-batches of size 20,000 restricted strictly to observations dated before 2023, `IncrementalPCA` estimates the mean vector $\boldsymbol{\mu}$ and top $d = 30$ orthonormal loading vectors $\mathbf{W} \in \mathbb{R}^{1024 \times 30}$, yielding compressed coordinates:
+
+$$\mathbf{z}_{i,t} = \mathbf{W}^\top (\mathbf{e}_{i,t} - \boldsymbol{\mu}) \in \mathbb{R}^{30}.$$
+
+Following Didisheim et al. (2026), we retain the top $M = 10$ principal components $z_{i,t,m}$ ($m = 0, \dots, 9$) and purge variation linearly predictable from lagged firm fundamentals. Because raw accounting ratios contain extreme outliers (e.g., `eq_dur` and `kz_index` exceeding $10^4$ standard deviations out-of-sample in early folds), we standardize each non-news feature using training-fold statistics $(\hat{\mu}_j^{(<T)}, \hat{\sigma}_j^{(<T)})$ after median imputation and winsorize standardized predictors to $[-5, 5]$:
+
+$$\tilde{x}_{i,t,j} = \operatorname{clip}\left(\frac{x_{i,t,j} - \hat{\mu}_j^{(<T)}}{\hat{\sigma}_j^{(<T)}}, -5, 5\right).$$
+
+For each news component $m \in \{0,\dots,9\}$, multi-target L2-regularized Ridge regression (Hoerl & Kennard, 1970) is estimated strictly on training rows $\mathcal{I}_{<T}$ with penalty $\alpha = 1{,}000$:
+
+$$\hat{\boldsymbol{\beta}}_m^{(<T)} = \arg\min_{\boldsymbol{\beta} \in \mathbb{R}^{100}} \left[ \sum_{(i,t)\in\mathcal{I}_{<T}} \left(z_{i,t,m} - \tilde{\mathbf{x}}_{i,t}^\top \boldsymbol{\beta}\right)^2 + \alpha \sum_{j=1}^{100} \beta_j^2 \right].$$
+
+The resulting **orthogonal news shock** residual captures unexpected textual information unpriced by linear combinations of balance-sheet fundamentals:
+
+$$\epsilon_{i,t,m} = z_{i,t,m} - \tilde{\mathbf{x}}_{i,t}^\top \hat{\boldsymbol{\beta}}_m^{(<T)}.$$
+
+To quantify how much variance in raw news embeddings is linearly predictable from fundamentals, we compute the mean out-of-sample coefficient of determination across the ten components:
+
+$$\bar{R}_{\text{OOS}}^2 = \frac{1}{10} \sum_{m=0}^{9} \left(1 - \frac{\sum_{(i,t)\in\mathcal{I}_T} \epsilon_{i,t,m}^2}{\sum_{(i,t)\in\mathcal{I}_T} \left(z_{i,t,m} - \bar{z}_{T,m}\right)^2}\right).$$
+
+## Behavioral Peer Spillovers and Engineered Risk Signals
+
+Under Cumulative Prospect Theory (Tversky & Kahneman, 1992; Barberis et al., 2016), investors evaluate excess returns $x$ through an S-shaped value function displaying diminishing sensitivity ($\alpha = \beta = 0.88$) and loss aversion ($\lambda = 2.25$):
+
+$$v(x) = \begin{cases} x^{\alpha}, & x \ge 0, \\ -\lambda (-x)^{\beta}, & x < 0, \end{cases}$$
+
+coupled with asymmetric probability weighting functions for gains and losses ($\gamma = 0.61$, $\delta = 0.69$):
+
+$$w^+(p) = \frac{p^{\gamma}}{\left(p^{\gamma} + (1-p)^{\gamma}\right)^{1/\gamma}}, \qquad w^-(p) = \frac{p^{\delta}}{\left(p^{\delta} + (1-p)^{\delta}\right)^{1/\delta}}.$$
+
+Let $s_{i,t}$ denote a stock's behavioral state coordinate: either its prospect-theory score `raw_tk` (Barberis et al., 2016) or its nominal share price `prc` (Liu et al., 2026). Within each cross-sectional month $t$, we identify the leave-one-out set $\mathcal{N}_k(i,t)$ of $k = 100$ nearest peers minimizing $|s_{j,t} - s_{i,t}|$ ($j \ne i$), compute their equal-weighted return, and **strictly lag the result by one month**:
+
+$$\text{PeerReward}_{i,t}^{(s)} = \frac{1}{|\mathcal{N}_k(i,t-1)|} \sum_{j \in \mathcal{N}_k(i,t-1)} r_{j,t-1}.$$
+
+This produces two behavioral spillover features: `tk_peer_reward_lag1` and `price_peer_reward_lag1`. In addition, eight domain-engineered features capture trend deviation, downside panic, and balance-sheet fragility:
+
+$$\text{Panic}_{i,t} = \sigma^{\text{ivol, FF3, 21d}}_{i,t} \cdot \max(0, -r^{(1,0)}_{i,t}), \qquad \text{DrawdownProxy}_{i,t} = 1 - \frac{P_{i,t}}{P^{\text{high, 252d}}_{i,t}},$$
+
+$$\text{Stress}_{i,t} = -Z_{i,t} + \text{KZ}_{i,t} + O_{i,t}, \qquad \text{DistSMA}_{i,t} = \frac{\text{ME}_{i,t}}{\frac{1}{6}\sum_{\ell=0}^{5}\text{ME}_{i,t-\ell}},$$
+
+alongside 6-month market-equity moving average (`sma_6m`), 3-month market-equity volatility (`volatility_3m`), momentum reversal (`ret_1_0 - ret_12_1`), and size-to-volatility ratio (`market_equity / (ivol_ff3_21d + 1e-9)`). Combined with the 90 lowest-missingness JKP factors (selected strictly on $\text{year} < 2023$) and 10 orthogonal news shocks, the full specification comprises **110 predictors**.
+
+## Competing Multiclass Classifiers and Tuning Protocol
+
+We benchmark four classifiers on the exact same five-class target and expanding-window splits:
+
+- **Multinomial Logistic Regression (Linear Baseline):** Median-imputed, standardized, $[-5,5]$-clipped predictors with L2 regularization ($C = 0.5$), estimating softmax probabilities:
+  $$\hat{p}_{i,t,k} = \frac{\exp(\mathbf{w}_k^\top \tilde{\mathbf{x}}_{i,t} + b_k)}{\sum_{c=0}^{4} \exp(\mathbf{w}_c^\top \tilde{\mathbf{x}}_{i,t} + b_c)}.$$
+- **Random Forest (Bagged Trees):** Median-imputed features passed to $B = 100$ trees ($B = 80$ inside walk-forward folds for tractability), `max_depth = 10`, `min_samples_leaf = 50`, splitting on Gini impurity $G(S) = 1 - \sum_{k=0}^{4} p_k^2$ and averaging leaf class frequencies across trees.
+- **LightGBM Multiclass (Unweighted vs. Balanced):** Leaf-wise gradient-boosted trees minimizing weighted multiclass cross-entropy with L1 ($\lambda_1$) and L2 ($\lambda_2$) leaf regularization:
+  $$\mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} w_{y_i} \log \hat{p}_{i, y_i} + \sum_{t=1}^{T_{\text{trees}}} \sum_{l=1}^{L_t} \left(\lambda_1 |\omega_{t,l}| + \frac{\lambda_2}{2}\omega_{t,l}^2\right).$$
+  The *unweighted* specification sets $w_k = 1$ (preserving empirical training priors and optimizing proper probability calibration), whereas the *balanced* specification sets $w_k = N / (K N_k)$ with $K = 5$ (amplifying minority tail classes during gradient updates).
+
+Hyperparameters for both LightGBM variants (`n_estimators`, `learning_rate`, `max_depth`, `num_leaves`, `min_child_samples`, `colsample_bytree`, `subsample`, `reg_alpha`, `reg_lambda`) are tuned via **15 Optuna TPE Bayesian trials** (Akiba et al., 2019) trained on 2018–2021 and validated chronologically on 2022 with early stopping (25 rounds), using Ridge news shocks fitted strictly on $\text{year} < 2022$.
+
+**Expanding Walk-Forward Protocol:** For each test year $T \in \{2012, \dots, 2022\}$, models are trained on all historical observations strictly before $T$ ($\text{year} < T$), including freshly refitted Ridge residuals, and evaluated out-of-sample on calendar year $T$. Final production models train on 2006–2022 ($N = 260{,}346$) and are tested once on the untouched 2023 holdout ($N = 37{,}231$).
+
+## Explainability via Exact Analytic Multiclass TreeSHAP
+
+For any LightGBM prediction $f^{(k)}(\mathbf{x}_i)$ on raw margin (log-odds) scale for class $k$, exact TreeSHAP (Lundberg et al., 2020) decomposes the departure from expected baseline log-odds $\phi_0^{(k)}$ into additive Shapley feature contributions:
+
+$$f^{(k)}(\mathbf{x}_i) = \phi_0^{(k)} + \sum_{j=1}^{p} \phi_{i,j}^{(k)}, \qquad \phi_{i,j}^{(k)} = \sum_{S \subseteq \mathcal{F}\setminus\{j\}} \frac{|S|!(p - |S| - 1)!}{p!} \left[v_k(S \cup \{j\}) - v_k(S)\right].$$
+
+Global feature importance across all five risk regimes aggregates mean absolute contributions over classes and holdout observations:
+
+$$\Phi_j = \frac{1}{|\mathcal{I}_{2023}|} \sum_{i \in \mathcal{I}_{2023}} \sum_{k=0}^{4} \left|\phi_{i,j}^{(k)}\right|.$$
+
+## Evaluation Metrics and Endogenous Portfolio Backtesting
+
+Classification and calibration performance are tracked through seven complementary metrics: weighted One-vs-Rest ROC-AUC, binary Severe-Risk (Class 4) ROC-AUC, overall accuracy, macro-averaged F1, Severe-Risk recall, multiclass log-loss, and the **multiclass Brier score**:
+
+$$\text{LogLoss} = -\frac{1}{N}\sum_{i=1}^{N} \log \hat{p}_{i, y_i}, \qquad \text{Brier} = \frac{1}{N}\sum_{i=1}^{N}\sum_{k=0}^{4} \left(\hat{p}_{i,k} - \mathbb{I}[y_i = k]\right)^2.$$
+
+To assess economic usefulness **without any external return forecast**, we compute endogenous expected returns using conditional mean returns estimated solely on the 2006–2022 training window ($\bar{R}_k^{\text{train}}$ from @tbl-classes):
+
+$$\mathbb{E}[R_{i,t}] = \sum_{k=0}^{4} \hat{p}_{i,t,k}\,\bar{R}_k^{\text{train}}.$$
+
+Two equal-weighted monthly rebalanced portfolio designs are evaluated on 2023:
+
+- **Tail-Risk Quintiles (Q1–Q5):** Each month, stocks are ranked into five equal-sized quintiles by predicted crash probability $\hat{p}_{i,t,4}$ (`prob_severe_risk`). Q1 holds the lowest predicted tail risk; Q5 holds the highest.
+- **2D Risk-Return Quadrants:** Each month, stocks are cross-sectionally standardized into `expected_return_z` (from $\mathbb{E}[R_{i,t}]$) and `risk_z` (from $\hat{p}_{i,t,4}$), assigning equities to *Opportunity* ($E[R]_z > 0, \text{risk}_z < 0$), *Speculative* ($E[R]_z > 0, \text{risk}_z \ge 0$), *Defensive* ($E[R]_z \le 0, \text{risk}_z < 0$), or *Avoid* ($E[R]_z \le 0, \text{risk}_z \ge 0$).
+
+Cumulative gross returns compound monthly equal-weighted returns $R_{p,t}$ as $\prod_{t=1}^{12}(1 + R_{p,t}) - 1$. Net returns deduct a realistic round-trip transaction friction of $c = 20\text{ bps/month}$ (0.20%, capturing stamp duty, commissions, and slippage in China A-shares). Annualized Sharpe ratio (annual risk-free rate $r_f = 1.5\%$, $r_{f,m} = r_f / 12$), maximum drawdown, and the one-sample two-sided $t$-statistic on monthly long-short spreads $d_t = R_{\text{long},t} - R_{\text{short},t}$ are defined as:
+
+$$\text{SR} = \frac{\overline{R_p - r_{f,m}}}{s_{R_p - r_{f,m}}}\sqrt{12}, \qquad \text{MDD} = \min_{t} \frac{C_t - \max_{\tau \le t} C_\tau}{\max_{\tau \le t} C_\tau}, \qquad t_{\text{stat}} = \frac{\bar{d}}{s_d / \sqrt{12}},$$
+
+where $C_t = \prod_{\tau=1}^{t}(1 + R_{p,\tau})$ is cumulative portfolio wealth. All strategies are benchmarked against the **Equal-Weighted ML Universe Benchmark** ($R_{\text{bm},t} = N_t^{-1}\sum_{i=1}^{N_t} r_{i,t}$), matching the exact investable universe and eliminating capitalization bias.
+
+# Empirical Results and Interpretation
+
+## Expanding Walk-Forward Validation (2012–2022)
+
+@tbl-wf summarizes 11-year out-of-sample expanding walk-forward averages across all four models. Every fold refits imputation, scaling, $[-5, 5]$ winsorization, and Ridge orthogonalization exclusively on prior years. The mean out-of-sample Ridge $R^2$ predicting raw news embedding PCs from fundamentals averages **0.0077** across 2012–2022 (ranging from −0.0262 in 2017 to +0.0357 in 2012) and equals **−0.0149** on 2023. Economically, this confirms that after controlling for heavy-tailed accounting outliers, more than 96% of variance in the top 10 compressed news dimensions is orthogonal to linear combinations of balance-sheet characteristics, meaning news embeddings carry genuinely distinct textual variation rather than redundant echoes of accounting ratios.
+
+| Model | Train AUC | Test AUC | Severe AUC | Acc. | Sev. Recall | Log-Loss | Brier |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Logistic Regression | 0.6173 | 0.5512 | 0.6145 | 0.3046 | 0.2289 | 1.5648 | 0.7829 |
+| **Random Forest** | 0.7352 | **0.5598** | **0.6422** | **0.3181** | 0.1876 | **1.5496** | **0.7750** |
+| LightGBM (Unweighted) | 0.8193 | 0.5540 | 0.6315 | 0.2833 | 0.2971 | 1.7173 | 0.8487 |
+| LightGBM (Balanced) | 0.8077 | 0.5546 | 0.6353 | 0.2532 | **0.3072** | 1.7548 | 0.8500 |
+
+: Mean out-of-sample expanding walk-forward metrics across 11 annual folds (2012–2022). {#tbl-wf tbl-colwidths="[26,11,10,11,9,12,11,10]"}
+
+![Expanding walk-forward weighted OvR ROC-AUC (2012–2022) comparing four multiclass architectures across major Chinese equity regimes.](figures/fig2_walkforward_comparison.png){#fig-wf width=100%}
+
+Three patterns stand out in @tbl-wf and @fig-wf. First, all three tree models beat multinomial Logistic Regression on average walk-forward weighted OvR AUC (0.5540–0.5598 vs. 0.5512) and Severe-Risk AUC (0.6315–0.6422 vs. 0.6145), matching Gu et al. (2020) and Sak et al. (2024). Second, macro shocks clearly matter: AUC dips below 0.50 during the 2015 crash and circuit-breaker turmoil, bounces above 0.59 in 2016, and stays between 0.54 and 0.59 from 2017 to 2022. Third, **LightGBM shows higher variance on smaller early folds**: because Optuna tuned it on 2018–2022 (over 100,000 rows per split), its trees slightly overfit the smaller early-decade training windows (train–test AUC gap ~0.26 vs. ~0.18 for Random Forest), raising mean walk-forward log-loss (1.7173 vs. 1.5496). On the full 260,346-row training set for 2023, that pattern flips.
+
+## 2023 Out-of-Sample Model Comparison and Cost-Sensitive Trade-Off
+
+Optuna TPE optimization (15 trials, train 2018–2021, validate 2022) selected stronger regularization for the larger recent sample: **LightGBM (Unweighted)** achieved 2022 validation OvR AUC of 0.5401 (`n_estimators = 303`, `learning_rate = 0.0308`, `max_depth = 5`, `num_leaves = 31`, `min_child_samples = 97`, `colsample_bytree = 0.888`, `subsample = 0.833`, `reg_alpha = 3.433`, `reg_lambda = 2.601`), while **LightGBM (Balanced)** reached 0.5585 (`n_estimators = 207`, `learning_rate = 0.0676`, `max_depth = 4`, `num_leaves = 36`, `min_child_samples = 103`, `colsample_bytree = 0.746`, `subsample = 0.880`, `reg_alpha = 1.972`, `reg_lambda = 4.632`). @tbl-comp-2023 evaluates all four models trained on 2006–2022 against the untouched 2023 holdout.
+
+| Model | OvR AUC | Sev. AUC | Acc. (%) | Macro-F1 | Sev. Rec. | Log-Loss | Brier | Q1−Q5 | Q1 Net | Q1 SR |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Logistic Regression | 0.5743 | 0.6699 | 26.11 | 0.1773 | **0.2303** | 1.5683 | 0.7864 | +1.613 | +4.85% | 0.41 |
+| Random Forest | **0.5792** | 0.6812 | 24.68 | 0.1293 | 0.1524 | 1.5806 | 0.7923 | +1.753 | +6.75% | 0.53 |
+| **LightGBM (Unweighted)** | 0.5767 | 0.6804 | **28.74** | **0.2192** | 0.1948 | **1.5550** | **0.7811** | +1.767 | **+9.97%** | **0.70** |
+| LightGBM (Balanced) | 0.5772 | **0.6842** | 26.54 | 0.2126 | 0.1731 | 1.5914 | 0.7935 | **+1.770** | +9.75% | 0.69 |
+
+: Final 2023 out-of-sample model comparison ($N = 37{,}231$; Q1−Q5 in %/mo; Q1 Net after 20 bps/mo friction; SR = Sharpe). {#tbl-comp-2023 tbl-colwidths="[22,8,8,8,8,8,8,7,8,8,7]"}
+
+@tbl-comp-2023 transparently resolves an important design question from earlier drafts: **why select Unweighted rather than Balanced LightGBM as the primary production model?** While `LightGBM (Balanced)` edges out `Unweighted` on binary Severe-Risk ranking AUC (0.6842 vs. 0.6804) and Q1−Q5 spread (+1.770 vs. +1.767%/mo), inverse-frequency weighting distorts posterior probabilities away from natural empirical base rates, worsening multiclass log-loss from **1.5550 to 1.5914** and Brier score from **0.7811 to 0.7935**. Because downstream expected-return estimates $\mathbb{E}[R_{i,t}]$ and CSRC suitability guardrails require well-calibrated probabilities, **LightGBM (Unweighted)** is selected as our primary model: it achieves the best calibration across all four competitors, highest accuracy (28.74%), highest macro-F1 (0.2192), highest Q1 net cumulative return (+9.97%), and highest Q1 Sharpe ratio (0.70).
+
+## Controlled Feature-Group Ablation Study
+
+To isolate where predictive power originates, @tbl-ablation and @fig-ablation compare four controlled specifications of `LightGBM (Unweighted)` trained on 2006–2022 and evaluated on 2023.
+
+| Specification | # Feat. | OvR AUC | Sev. AUC | Acc. (%) | Log-Loss | Brier | Q1−Q5 | $t$ ($p$) | Q1 Net | Q1 SR |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Fundamentals Only | 90 | 0.5693 | **0.6854** | 28.08 | 1.5599 | 0.7834 | +1.822 | 1.41 (0.185) | +9.57% | 0.68 |
+| Fund. + Behavioral & Eng. | 100 | 0.5750 | 0.6849 | 28.43 | 1.5567 | 0.7824 | **+1.845** | 1.38 (0.194) | **+10.86%** | **0.75** |
+| Fund. + Raw News PCA | 100 | 0.5718 | 0.6824 | 28.51 | 1.5588 | 0.7826 | +1.784 | 1.35 (0.203) | +9.49% | 0.67 |
+| **Full (+ News Shocks & Peers)** | 110 | **0.5767** | 0.6804 | **28.74** | **1.5550** | **0.7811** | +1.767 | 1.28 (0.226) | +9.97% | 0.70 |
+
+: Four-way controlled feature-group ablation on the 2023 holdout using LightGBM (Unweighted). {#tbl-ablation tbl-colwidths="[25,6,7.5,7.5,7.5,8,7,7.5,11,7,6]"}
+
+![Feature-group ablation comparing ranking discrimination (Panel A) and 2023 Q1−Q5 monthly long-short spreads (Panel B).](figures/fig3_ablation_study.png){#fig-ablation width=100%}
+
+The ablation gives a mixed but clear result. Starting from the 90-feature Fundamentals-Only baseline, **adding behavioral peers and engineered downside signals** helps across every main metric: OvR AUC rises from 0.5693 to 0.5750, log-loss drops from 1.5599 to 1.5567, Q1 net return gains +129 bps (+9.57% to +10.86%), and Sharpe moves from 0.68 to 0.75. Adding **raw news PCA** alone gives a smaller OvR AUC bump (0.5718) and trims Q1 net return slightly (+9.49%), which fits the idea that unpurged text carries fundamental noise.
+
+The full 110-feature specification (orthogonalized news shocks plus behavioral peers) gets the **best multiclass OvR AUC (0.5767), highest accuracy (28.74%), lowest log-loss (1.5550), and lowest Brier score (0.7811)**, so news shocks do help calibrate the full five-class distribution. On pure tail sorting alone (Severe-Risk AUC and Q1−Q5 spread), however, the smaller `Fundamentals + Behavioral & Eng.` set edges it out (0.6849 and +1.845%/mo vs. 0.6804 and +1.767%/mo), meaning text residuals help more with middle regimes than extreme crashes over a 12-month test.
+
+## Classification and Probability Calibration Diagnostics
+
+@tbl-cls-report reports class-level precision, recall, and F1 for `LightGBM (Unweighted)` on 2023, paired with @fig-conf-cal.
+
+| Class | Regime Label | Precision | Recall | F1-Score | Support |
+| :---: | :--- | :---: | :---: | :---: | ---: |
+| 0 | No Risk ($r \ge +5\%$) | 0.2701 | 0.4296 | 0.3316 | 8,787 |
+| 1 | Low Risk ($0\% \le r < +5\%$) | **0.4000** | 0.0135 | 0.0261 | 7,576 |
+| 2 | Medium Risk ($-5\% \le r < 0\%$) | 0.3118 | **0.5547** | **0.3992** | 9,877 |
+| 3 | High Risk ($-10\% \le r < -5\%$) | 0.1877 | 0.0715 | 0.1035 | 6,463 |
+| 4 | Severe Risk ($r < -10\%$) | 0.2975 | 0.1948 | 0.2354 | 4,528 |
+| - | **Overall / Weighted Avg.** | 0.2966 | 0.2874 | 0.2361 | 37,231 |
+| - | **Macro Avg.** | 0.2934 | 0.2528 | 0.2192 | 37,231 |
+
+: Per-class 2023 holdout classification report for LightGBM (Unweighted). {#tbl-cls-report tbl-colwidths="[8,32,15,15,15,15]"}
+
+![Row-normalized five-class confusion matrix (Panel A) and decile-binned probability reliability curves for No Risk and Severe Risk (Panel B) on the 2023 holdout.](figures/fig4_confusion_and_calibration.png){#fig-conf-cal width=100%}
+
+Panel A illustrates the classic **argmax collapse phenomenon** in noisy multiclass equity data: because narrow intermediate buckets (`Low Risk` spanning $[0\%, +5\%)$ and `High Risk` spanning $[-10\%, -5\%)$) rarely hold the single largest probability mode, hard argmax labels concentrate heavily in `No Risk` and `Medium Risk` (recalls 42.96% and 55.47%, vs. 1.35% for `Low Risk` and 7.15% for `High Risk`). By contrast, Panel B demonstrates why **continuous posterior probabilities are far more informative than hard labels**: across decile bins, predicted `Severe Risk` probabilities track observed empirical crash frequencies remarkably closely along the 45-degree diagonal, from ~3% in the safest decile up to ~28% in the riskiest decile (overall Brier 0.7811). For practical suitability systems, ranking and risk-gating on calibrated continuous probabilities ($\hat{p}_{i,t,4}$ and $\mathbb{E}[R_{i,t}]$) therefore dominates raw argmax class assignments.
+
+## Explainability via Exact TreeSHAP and Real Stock Case Studies
+
+@tbl-shap and @fig-shap display the top 15 global risk drivers ranked by exact analytic multiclass TreeSHAP across all 37,231 holdout stock-months, alongside each feature's dedicated severe-risk attribution (mean $|\phi_{i,j}^{(4)}|$).
+
+| Rank | Feature | Feature Family | Mean $\sum_k |\phi_k|$ | Mean $|\phi_4|$ |
+| :---: | :--- | :--- | :---: | :---: |
+| 1 | `age` (Listing Age, months) | Fundamental & Momentum | 1.2046 | 0.4550 |
+| 2 | `ivol_capm_252d` (Idio. Vol., 252d) | Volatility & Microstructure | 0.2690 | 0.0875 |
+| 3 | `zero_trades_21d` (Zero-Trade Days, 21d) | Volatility & Microstructure | 0.2127 | 0.1415 |
+| 4 | `rvol_21d` (Realized Volatility, 21d) | Volatility & Microstructure | 0.1947 | 0.0093 |
+| 5 | `rmax5_21d` (Top-5 Daily Return, 21d) | Volatility & Microstructure | 0.1938 | 0.0945 |
+| 6 | `price_peer_reward_lag1` (Price Peers) | Behavioral Peer Signal | 0.1622 | 0.0395 |
+| 7 | `ret_3_1` (Momentum, 3–1m) | Fundamental & Momentum | 0.1522 | 0.0913 |
+| 8 | `ret_1_0` (Short-Term Reversal, 1m) | Fundamental & Momentum | 0.1292 | 0.0324 |
+| 9 | `ivol_hxz4_21d` (Idio. Vol., HXZ4, 21d) | Volatility & Microstructure | 0.1273 | 0.0566 |
+| 10 | `market_equity` (Firm Size) | Fundamental & Momentum | 0.1171 | 0.0329 |
+| 11 | `beta_dimson_21d` (Dimson Beta, 21d) | Volatility & Microstructure | 0.1104 | 0.0048 |
+| 12 | `distance_to_sma` (ME / 6m SMA) | Engineered Risk Signal | 0.1090 | 0.0170 |
+| 13 | `prc` (Share Price, RMB) | Volatility & Microstructure | 0.0929 | 0.0496 |
+| 14 | `vol_x_neg_momentum` (Asym. Panic) | Engineered Risk Signal | 0.0891 | 0.0156 |
+| 15 | `ret_12_7` (Momentum, 12–7m) | Fundamental & Momentum | 0.0846 | 0.0174 |
+
+: Top 15 global features by exact multiclass TreeSHAP attribution on the 2023 holdout (`tk_peer_reward_lag1` ranks #20 at 0.0629; `news_pca_2_shock` ranks #23 at 0.0468). {#tbl-shap tbl-colwidths="[6,39,26,15,14]"}
+
+![Top 15 global risk drivers under exact analytic multiclass TreeSHAP, color-coded by economic feature family (2023 holdout, $N = 37{,}231$).](figures/fig5_shap_global_importance.png){#fig-shap width=100%}
+
+Four things stand out in @tbl-shap and @fig-shap. First, **volatility, illiquidity, and extreme daily returns dominate the ranking**: `ivol_capm_252d` (#2), `zero_trades_21d` (#3, also #2 for Severe Risk at 0.1415), `rvol_21d` (#4), and `rmax5_21d` (#5) fit the idiosyncratic-volatility and limits-to-arbitrage findings in Ang et al. (2006) and Sak et al. (2024). Second, **`price_peer_reward_lag1` ranks #6 overall** (SHAP 0.1622), matching the price-category spillover result of Liu et al. (2026). Third, our engineered features (`distance_to_sma` #12 and `vol_x_neg_momentum` #14) sit inside the top 15, while `tk_peer_reward_lag1` (#20, 0.0629) and the strongest orthogonal news shock (`news_pca_2_shock`, #23, 0.0468) contribute less. Fourth, **`age` (#1, SHAP 1.2046) deserves a caveat:** newly listed stocks are genuinely more volatile, *but* in an expanding panel listing age also drifts upward with calendar time, so we flag this as a sensitivity to test in future work.
+
+@tbl-cases shows two real December 31, 2023 predictions from `shap_case_studies.json` to make these scores concrete.
+
+| Stock (Date) | Realized Return | Probabilities (`No/Low/Med/High/Sev`) | Top 5 Exact SHAP Drivers (Log-Odds Impact) |
+| :--- | :---: | :---: | :--- |
+| **`000628`**\ (2023-12-31) | **−15.54%**\ (Severe) | 6.7 / 4.1 / 6.1 / 7.4 / **75.7%** | *Class 4:* `ret_3_1` = 1.553 (**+0.336**); `zero_trades_21d` = 0.0001 (**+0.321**); `rmax5_21d` = 0.094 (**+0.244**); `ret_1_0` = 0.577 (**+0.207**); `ivol_capm_21d` = 0.052 (**+0.113**) |
+| **`000409`**\ (2023-12-31) | **+17.67%**\ (No Risk) | **62.4%** / 9.6 / 12.5 / 7.6 / 8.0 | *Class 0:* `age` = 347 mo. (**+1.301**); `news_pca_2_shock` = 3.337 (**−0.058**); `ret_12_1` = 0.085 (**−0.053**); `beta_dimson_21d` = 1.654 (**+0.043**); `betadown_252d` = 1.766 (**−0.036**) |
+
+: Real 2023 out-of-sample stock-month TreeSHAP diagnostics illustrating local crash attribution and alpha identification. {#tbl-cases tbl-colwidths="[18,13,22,47]"}
+
+Stock **`000628`** is a textbook **overextended momentum drop**: after gaining +57.7% in one month and +155.3% over months $t-3$ to $t-1$ with extreme daily spikes (`rmax5_21d` = 9.4%) and almost no zero-trade days, LightGBM gave it a **75.7% Severe Risk probability**; the next month it fell **−15.54%**. By contrast, mature issuer **`000409`** (`age` = 347 months) received a **62.4% No Risk probability** driven mostly by tenure and beta profile (slightly offset by `news_pca_2_shock` = −0.058), and returned **+17.67%**.
+
+## 100% Endogenous 2023 Out-of-Sample Portfolio Backtest
+
+@tbl-quintiles evaluates equal-weighted monthly rebalanced portfolios formed strictly on predicted crash probability $\hat{p}_{i,t,4}$ from `LightGBM (Unweighted)`, alongside the Equal-Weighted ML Universe Benchmark. Net returns deduct 20 bps round-trip friction every month.
+
+| Portfolio (by `prob_severe_risk`) | Avg. Mo. (%) | Gross (%) | Net (%) | Vol. (%) | Sharpe | Max DD (%) | Stock-Mo. |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | ---: |
+| **Q1 (Lowest Tail Risk)** | **+1.100** | **+12.62** | **+9.97** | 16.79 | **0.70** | **−6.80** | 7,442 |
+| Q2 | +0.734 | +7.66 | +5.11 | 17.79 | 0.41 | −10.08 | 7,446 |
+| Q3 | +0.275 | +2.02 | −0.40 | 16.96 | 0.11 | −13.85 | 7,446 |
+| Q4 | +0.059 | −0.37 | −2.73 | 15.49 | −0.05 | −13.80 | 7,446 |
+| **Q5 (Highest Tail Risk)** | **−0.667** | **−8.36** | **−10.55** | 12.36 | **−0.77** | **−15.16** | 7,451 |
+| Equal-Weighted Benchmark | +0.300 | +2.66 | +2.66 | 14.69 | 0.14 | −10.91 | 37,231 |
+
+: 2023 out-of-sample tail-risk quintile performance (Q1−Q5 monthly spread: +1.767%/mo, $t = 1.283, p = 0.2260$). {#tbl-quintiles tbl-colwidths="[28,11,10,10,9,9,12,11]"}
+
+![Monotonic decline of 2023 cumulative gross returns across predicted Severe-Risk quintiles (Q1 lowest to Q5 highest), relative to the equal-weighted investable universe benchmark.](figures/fig6_quintile_monotonicity.png){#fig-quintiles width=100%}
+
+The quintile sort exhibits **perfect strict monotonicity** across all five buckets: cumulative gross returns descend step-by-step from **+12.62% (Q1)** → +7.66% (Q2) → +2.02% (Q3) → −0.37% (Q4) → **−8.36% (Q5)**, while maximum drawdown more than doubles from **−6.80% in Q1** to **−15.16% in Q5**. After deducting 20 bps/month transaction costs, Q1 retains **+9.97% net return**, representing a **+731 bps net advantage** over the equal-weighted benchmark (+2.66%).
+
+@tbl-quadrants reports the companion **2D endogenous Risk-Return Quadrant** allocation combining $\mathbb{E}[R_{i,t}]$ (from historical training means $\bar{R}_k^{\text{train}}$) and standardized $\hat{p}_{i,t,4}$. @fig-cum-bt and @fig-frontier trace monthly cumulative wealth and the cross-sectional density map across all 37,231 stock-months.
+
+| Quadrant | Role | Avg. Mo. (%) | Cum. Gross (%) | Cum. Net (%) | Stock-Mo. |
+| :--- | :--- | :---: | :---: | :---: | ---: |
+| **Opportunity** ($E[R]_z > 0, \text{risk}_z < 0$) | Long Alpha Basket | **+0.73** | **+7.68** | **+5.14** | 17,373 |
+| Speculative ($E[R]_z > 0, \text{risk}_z \ge 0$) | High-Vol. Momentum | +0.18 | +0.97 | −1.42 | 2,860 |
+| Defensive ($E[R]_z \le 0, \text{risk}_z < 0$) | Low-Risk Preservation | +0.42 | +4.01 | +1.55 | 7,600 |
+| **Avoid** ($E[R]_z \le 0, \text{risk}_z \ge 0$) | Systematic Exclusion | **−0.49** | **−6.40** | −8.62 | 9,398 |
+
+: 2023 endogenous 2D Risk-Return quadrant summary (Opportunity Sharpe: 0.42 gross vs. 0.14 benchmark; Opp.−Avoid spread: +1.216%/mo, $t = 1.144, p = 0.2769$; monthly win rate vs. benchmark: 6/12 = 50.0%). {#tbl-quadrants tbl-colwidths="[31,21,12,12,12,12]"}
+
+![Cumulative 2023 wealth trajectories for Tail-Risk Q1 (gross & net of 20 bps/mo), Opportunity quadrant (net), Equal-Weighted Universe Benchmark, and Tail-Risk Q5.](figures/fig7_cumulative_backtest_2023.png){#fig-cum-bt width=100%}
+
+![2023 cross-sectional density topology mapping standardized P(Severe Risk) against endogenous expected-return z-scores ($\log$ density scale, $N = 37{,}231$).](figures/fig8_behavioral_frontier_2023.png){#fig-frontier width=100%}
+
+```{=typst}
+#key_finding("Statistical Power & Benchmark Clarification")[
+  Two methodological caveats govern interpretation of the portfolio backtests above. First, *statistical power:* with only $T = 12$ monthly observations in the 2023 holdout ($"df" = 11$), neither the Q1−Q5 spread (+1.77%/month, $t = 1.28, p = 0.226$) nor the Opportunity−Avoid spread (+1.22%/month, $t = 1.14, p = 0.277$) crosses the conventional 5% significance threshold, largely because of high month-to-month dispersion (e.g., July 2023 yielded +14.26% Q1−Q5, whereas March yielded −2.37%). We therefore interpret the 2023 results as economically compelling, strictly monotonic _out-of-sample evidence_ rather than definitive proof of persistent alpha. Second, *benchmark definition:* the *+2.66%* benchmark is the arithmetic equal-weighted mean of the exact investable ML universe (CFA/GIPS consistency), _not_ the capitalization-weighted CSI 300 index (which declined *−11.38%* during 2023 due to mega-cap banking and real estate drawdowns).
+]
+```
+
+# Practical Implications, Limitations, and Conclusion
+
+## Practical Implications for Wealth Management
+
+From a business analytics standpoint, our findings offer three actionable guidelines for retail wealth-management platforms and commercial banks serving China A-share clients:
+
+1. **Downside avoidance creates more reliable value than aggressive stock picking:** Rather than promising speculative upside, filtering out the highest-risk quintile (Q5, −8.36% cumulative, −15.16% drawdown) preserves substantial client capital.
+2. **Continuous probabilities beat hard category labels:** Because intermediate classes collapse under argmax in noisy equity markets, suitability engines should trigger warnings using calibrated tail-risk thresholds (e.g., flagging stocks whose predicted $\hat{p}_{i,t,4}$ exceeds 15% for conservative R1/R2 clients) rather than coarse discrete labels.
+3. **Explainability converts quantitative signals into client trust:** Pairing every risk flag with its top exact TreeSHAP drivers (distinguishing volatility, illiquidity, peer momentum, and unexpected news) supports CSRC suitability documentation and transparent advisor conversations. As an applied proof of concept, our team also deployed the calibrated outputs inside a lightweight interactive web prototype (FastAPI + React) featuring suitability checks and SHA-256 audit digests; however, the core empirical contribution of this study remains the leak-free statistical framework documented above.
+
+## Methodological Limitations
+
+A rigorous evaluation must acknowledge five concrete limitations:
+
+- **Single-year holdout statistical power:** Twelve monthly observations in 2023 restrict statistical power on portfolio spreads; future work should compute Newey-West adjusted portfolio $t$-statistics across the full 11-year expanding walk-forward horizon (132+ months).
+- **Listing-age (`age`) panel drift:** Because `age` ranks #1 in global TreeSHAP (1.2046) and trends mechanically with calendar time in an expanding IPO panel, sensitivity tests removing or cross-sectionally ranking `age` are recommended to confirm robustness.
+- **Short-sale and liquidity constraints:** Real-world China A-share trading imposes strict short-selling frictions, daily price-limit bands (±10% main board, ±20% ChiNext/STAR), and higher impact costs on illiquid small caps; long-only risk exclusion (Q1 or Q1–Q4) is therefore far more implementable than long-short Q1−Q5 execution.
+- **Static pre-2023 PCA basis:** Although `embeddings_pca.parquet` prevented 2023 look-ahead leakage, using a fixed pre-2023 PCA basis within 2012–2022 walk-forward folds means early-fold news coordinates reflect variance directions estimated across 2006–2022; full refitting of `IncrementalPCA` from the archived raw embeddings would close this minor gap.
+- **Intermittent news coverage and monthly horizon:** Upstream news-archive gaps produced brief monthly troughs in panel coverage (@fig-sample, Panel A), and monthly rebalancing omits intra-month shock dynamics relevant during sudden market crashes.
+
+## Conclusion
+
+We built and audited a leak-free, fully endogenous five-class risk model for China A-shares across 297,577 stock-months (2006–2023). After dropping missing targets, lagging behavioral peer returns ($k=100$), winsorizing predictors before per-fold Ridge orthogonalization, and testing four classifiers on identical splits, tree ensembles beat linear baselines across both walk-forward years and 2023. On the untouched 2023 holdout, unweighted LightGBM delivers the best probability calibration (log-loss 1.5550, Brier 0.7811), strong severe-crash ranking (AUC 0.6804), readable TreeSHAP drivers led by volatility, illiquidity, and price-peer momentum, and strictly monotonic quintile returns (+9.97% net for Q1 vs. +2.66% equal-weighted benchmark and −8.36% for Q5). A single 12-month holdout is not enough for 5% statistical significance on monthly spreads, so longer out-of-sample testing is the natural next step, but calibrated risk probabilities paired with exact TreeSHAP explanations already offer a practical way to flag tail risk for retail suitability checks.
+
+```{=typst}
+#pagebreak()
+```
+
+# References {.unnumbered}
+
+```{=typst}
+#set par(first-line-indent: 0pt, hanging-indent: 18pt, leading: 0.58em, spacing: 0.65em, justify: false)
+#set text(size: 9.2pt)
+```
+
+Akiba, T., Sano, S., Yanase, T., Ohta, T., & Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. *Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining*, 2623–2631.
+
+Ali, U., & Hirshleifer, D. (2020). Shared analyst coverage: Unifying momentum spillover effects. *Journal of Financial Economics*, *136*(3), 649–675.
+
+Ang, A., Hodrick, R. J., Xing, Y., & Zhang, X. (2006). The cross-section of volatility and expected returns. *The Journal of Finance*, *61*(1), 259–299.
+
+Barberis, N., Mukherjee, A., & Wang, B. (2016). Prospect theory and stock returns: An empirical test. *The Review of Financial Studies*, *29*(11), 3068–3107.
+
+Breiman, L. (2001). Random forests. *Machine Learning*, *45*(1), 5–32.
+
+Cochrane, J. H. (2011). Presidential address: Discount rates. *The Journal of Finance*, *66*(4), 1047–1108.
+
+Didisheim, A., Kelly, B., Pourmohammadi, M., & Tian, H. (2026). *The inefficient pricing of news* [Working paper, April 2026]. University of Melbourne and Yale School of Management.
+
+Fama, E. F., & French, K. R. (1992). The cross-section of expected stock returns. *The Journal of Finance*, *47*(2), 427–465.
+
+Fama, E. F., & French, K. R. (1993). Common risk factors in the returns on stocks and bonds. *Journal of Financial Economics*, *33*(1), 3–56.
+
+Gu, S., Kelly, B., & Xiu, D. (2020). Empirical asset pricing via machine learning. *The Review of Financial Studies*, *33*(5), 2223–2273.
+
+Harvey, C. R., Liu, Y., & Zhu, H. (2016). … and the cross-section of expected returns. *The Review of Financial Studies*, *29*(1), 5–68.
+
+Hoerl, A. E., & Kennard, R. W. (1970). Ridge regression: Biased estimation for nonorthogonal problems. *Technometrics*, *12*(1), 55–67.
+
+Hou, K., Xue, C., & Zhang, L. (2020). Replicating anomalies. *The Review of Financial Studies*, *33*(5), 2019–2133.
+
+Jensen, T. I., Kelly, B., & Pedersen, L. H. (2023). Is there a replication crisis in finance? *The Journal of Finance*, *78*(5), 2465–2518.
+
+Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems*, *30*, 3146–3154.
+
+Liu, C., Wang, H., Wang, Y., & Yu, J. (2026). *Categorical thinking and the experience effect: Evidence from price-based return predictability* [Working paper, September 2026]. Tsinghua University, University of Macau, and Central University of Finance and Economics.
+
+Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., Katz, R., Himmelfarb, J., Bansal, N., & Lee, S.-I. (2020). From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*, *2*(1), 56–67.
+
+Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems*, *30*, 4765–4774.
+
+Sak, H., Huang, T., & Chng, M. T. (2024). Exploring the factor zoo with a machine-learning portfolio. *International Review of Financial Analysis*, *96*, 103599.
+
+Sharpe, W. F. (1966). Mutual fund performance. *The Journal of Business*, *39*(1), 119–138.
+
+Tversky, A., & Kahneman, D. (1992). Advances in prospect theory: Cumulative representation of uncertainty. *Journal of Risk and Uncertainty*, *5*(4), 297–323.
+
+```{=typst}
+#set par(first-line-indent: 0pt, hanging-indent: 0pt, leading: 0.62em, spacing: 0.9em, justify: true)
+#set text(size: 10pt)
+#pagebreak()
+```
+
+# Appendix A: Reproducible Source Code {.unnumbered}
+
+All empirical tables, statistical tests, TreeSHAP diagnostics, portfolio backtests, and figures in this report are reproduced by four neatly structured, commented Python modules included in `report/code/`:
+
+| Script File | Purpose in Analytical Pipeline | Key Inputs / Outputs |
+| :--- | :--- | :--- |
+| `01_pca_embeddings.py` | Streaming `IncrementalPCA` compression (1,024-d → 30-d, fitted strictly `< 2023`, `batch_size = 20,000`) | Raw news archive → `embeddings_pca.parquet` |
+| `02_ml_pipeline_v5.py` | Data hygiene, $k=100$ lagged peer rewards, leak-free Ridge news shocks, Optuna tuning, 4-model Walk-Forward, ablation, TreeSHAP & endogenous backtests | `features_light`, `embeddings_pca`, `TK_Values` → `dashboard_data/*` |
+| `03_backtest_2023.py` | Standalone verification printout of 2023 Tail-Risk Quintiles (Q1–Q5) and 2D Quadrants | `dashboard_points.parquet`, `expected_return_2023.csv` → stdout |
+| `04_generate_report_figures.py` | Generates all 8 publication-grade 300 DPI figures in `report/figures/` | `dashboard_data/*` → `report/figures/fig1–fig8.png` |
+
+: Reproducible analytical code archive bundled with this report. {#tbl-code-archive tbl-colwidths="[32,40,28]"}
+
+## Core Reproduction Commands {.unnumbered}
+
+```bash
+# 1. (Optional, requires raw 2.1 GB archive) Recompute pre-2023 news PCA
+python3 report/code/01_pca_embeddings.py
+
+# 2. Run leak-free ML pipeline, 4-model Walk-Forward, ablation, TreeSHAP & backtests
+python3 report/code/02_ml_pipeline_v5.py
+
+# 3. Verify 2023 out-of-sample quintile & quadrant backtest numbers independently
+python3 report/code/03_backtest_2023.py
+
+# 4. Regenerate all 8 report figures at 300 DPI
+python3 report/code/04_generate_report_figures.py
+```
+
+## Key Commented Excerpts from `02_ml_pipeline_v5.py` {.unnumbered}
+
+### Excerpt 1: Winsorized Standardized Ridge News Shocks (Zero Look-Ahead) {.unnumbered}
+
+```python
+def compute_news_shocks(df_train, df_eval, fc_cols, pca_cols, alpha=1000.0):
+    """Fit imputer, scaler, [-5,5] clip & Ridge strictly on df_train."""
+    prep = Pipeline([("imputer", SimpleImputer(strategy="median")),
+                     ("scaler", StandardScaler())])
+    X_tr = np.clip(prep.fit_transform(df_train[fc_cols].to_numpy(float)), -5, 5)
+    X_ev = np.clip(prep.transform(df_eval[fc_cols].to_numpy(float)), -5, 5)
+    y_tr = df_train[pca_cols].fillna(0.0).to_numpy(float)
+    y_ev = df_eval[pca_cols].fillna(0.0).to_numpy(float)
+    ridge = Ridge(alpha=alpha).fit(X_tr, y_tr)
+    return y_tr - ridge.predict(X_tr), y_ev - ridge.predict(X_ev)
+```
+
+### Excerpt 2: Leave-One-Out $k = 100$ Nearest Behavioral Peer Reward ($t-1$ Lagged) {.unnumbered}
+
+```python
+def compute_peer_reward_for_month(df_month, col, k=100):
+    """Compute leave-one-out mean return of k nearest cross-sectional peers."""
+    mask = df_month[col].notna() & df_month["ret"].notna()
+    out = pd.Series(np.nan, index=df_month.index, dtype=float)
+    if mask.sum() < k + 1:
+        return out
+    df_v = df_month.loc[mask].sort_values(col)
+    vals, rets = df_v[col].to_numpy(float), df_v["ret"].to_numpy(float)
+    peer_mean = np.empty(len(vals), dtype=float)
+    for i in range(len(vals)):
+        cand = np.arange(max(0, i - k), min(len(vals), i + k + 1))
+        cand = cand[cand != i]
+        dists = np.abs(vals[cand] - vals[i])
+        idx = cand[np.argpartition(dists, k)[:k]] if len(cand) > k else cand
+        peer_mean[i] = rets[idx].mean()
+    out.loc[df_v.index] = peer_mean
+    return out
+
+# Strict t-1 lag within each stock (zero contemporaneous leakage)
+for base in ("tk_peer_reward", "price_peer_reward"):
+    df_merged[f"{base}_lag1"] = df_merged.groupby("stkcd")[base].shift(1).fillna(0.0)
+```
+
+### Excerpt 3: Exact Analytic Multiclass TreeSHAP & Endogenous Expected Return {.unnumbered}
+
+```python
+# Exact analytic TreeSHAP across all 5 classes (shape: N x (p + 1) * 5)
+contribs_raw = lgb_model.predict(X_te_fin, pred_contrib=True)
+stride = len(feature_names) + 1
+contrib_abs_sum = sum(
+    np.abs(contribs_raw[:, c * stride : c * stride + len(feature_names)])
+    for c in range(5)
+)
+# Endogenous E[R_i] using training-only regime means (2006-2022)
+r_bar_vec = np.array([r_bar_train[k] for k in range(5)], dtype=float)
+exp_ret = proba_test @ r_bar_vec
+```
+
+```{=typst}
+#pagebreak()
+```
+
+# Appendix B: Hyperparameter Tuning and Supplementary Diagnostics {.unnumbered}
+
+This appendix records the exact Optuna tuning outputs, annual Ridge orthogonalization $R^2$ values, and full 12-month 2023 quintile return series underlying the main tables and charts.
+
+## Table B.1: Optuna TPE Best Hyperparameters {.unnumbered}
+
+Both LightGBM specifications were tuned over 15 Optuna TPE trials trained on 2018–2021 and validated chronologically on 2022 (with 25-round early stopping and Ridge residuals fitted strictly on years prior to 2022).
+
+| Hyperparameter | LightGBM (Unweighted) | LightGBM (Balanced) |
+| :--- | ---: | ---: |
+| Best 2022 Validation OvR AUC | **0.5401** | **0.5585** |
+| `n_estimators` | 303 | 207 |
+| `learning_rate` | 0.0308 | 0.0676 |
+| `max_depth` | 5 | 4 |
+| `num_leaves` | 31 | 36 |
+| `min_child_samples` | 97 | 103 |
+| `colsample_bytree` | 0.8878 | 0.7463 |
+| `subsample` | 0.8325 | 0.8800 |
+| `reg_alpha` (L1) | 3.4330 | 1.9718 |
+| `reg_lambda` (L2) | 2.6008 | 4.6318 |
+
+: Optuna TPE hyperparameters selected on the chronological 2022 validation year (`dashboard_data/optuna_best_params.json`). {#tbl-optuna tbl-colwidths="[44,28,28]"}
+
+## Table B.2: Expanding-Window Ridge News Orthogonalization $R^2$ {.unnumbered}
+
+Mean out-of-sample $R^2$ across the 10 compressed news embedding components (`news_pca_0` to `news_pca_9`) predicted from standardized, $[-5, 5]$-winsorized firm fundamentals inside each expanding fold.
+
+| Test Year | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | Mean | 2023 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| OOS $R^2$ | 0.0357 | 0.0306 | 0.0170 | −0.0111 | −0.0042 | −0.0262 | 0.0276 | −0.0059 | 0.0268 | −0.0080 | 0.0028 | **0.0077** | −0.0149 |
+
+: Annual out-of-sample Ridge $R^2$ predicting raw news PCs from lagged fundamentals (`dashboard_data/ridge_r2_by_year.csv`). {#tbl-ridge-r2 tbl-colwidths="[11,6.8,6.8,6.8,6.8,6.8,6.8,6.8,6.8,6.8,6.8,6.8,7.4,6.8]"}
+
+```{=typst}
+#pagebreak()
+```
+
+## Table B.3: Monthly 2023 Quintile Return Series {.unnumbered}
+
+Full 12-month realized return series (in %) for predicted Severe-Risk quintiles Q1 (lowest risk) and Q5 (highest risk), the equal-weighted investable universe benchmark, the monthly Q1−Q5 spread, and cumulative Q1 net wealth (after 20 bps/month round-trip friction).
+
+| Month | Q1 Gross | Q1 Net | Q5 Gross | EW Bench. | Q1−Q5 Spread | Cum. Q1 Net |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Jan 2023 | +10.37 | +10.17 | +4.41 | +9.44 | +5.96 | +10.17 |
+| Feb 2023 | +1.65 | +1.45 | −2.96 | +0.27 | +4.61 | +11.77 |
+| Mar 2023 | −0.02 | −0.22 | +2.35 | +0.43 | −2.37 | +11.52 |
+| Apr 2023 | −1.37 | −1.57 | −2.48 | −3.75 | +1.11 | +9.76 |
+| May 2023 | −3.01 | −3.21 | −1.31 | −3.34 | −1.69 | +6.24 |
+| Jun 2023 | −0.56 | −0.76 | +0.59 | +0.64 | −1.15 | +5.44 |
+| Jul 2023 | +9.06 | +8.86 | −5.20 | +2.61 | +14.26 | +14.78 |
+| Aug 2023 | −6.38 | −6.58 | −5.07 | −6.02 | −1.30 | +7.23 |
+| Sep 2023 | +0.94 | +0.74 | −1.95 | −0.33 | +2.89 | +8.03 |
+| Oct 2023 | −1.38 | −1.58 | +0.10 | −1.00 | −1.49 | +6.32 |
+| Nov 2023 | +4.97 | +4.77 | +6.27 | +6.13 | −1.30 | +11.39 |
+| Dec 2023 | −1.08 | −1.28 | −2.75 | −1.49 | +1.67 | +9.97 |
+
+: Monthly 2023 out-of-sample quintile returns and Q1−Q5 spread (`dashboard_data/quintile_monthly_2023.csv`). {#tbl-quintile-monthly tbl-colwidths="[16,13,13,13,13,16,16]"}
+
+```{=typst}
+#pagebreak()
+```
+
+# Appendix C: AI Use Disclosure and Verification {.unnumbered}
+
+```{=typst}
+#set text(size: 8.1pt)
+#set par(leading: 0.48em, spacing: 0.48em)
+#set list(spacing: 0.26em, indent: 6pt)
+#show heading.where(level: 2): set block(above: 6pt, below: 2pt)
+#show heading.where(level: 2): set text(size: 9.2pt)
+```
+
+In accordance with the course AI-use policy, Team Adastra discloses below how AI tools were used while developing, auditing, writing, and formatting this project report and accompanying codebase.
+
+## 1. Tools used {.unnumbered}
+
+- **Tool/model:** Google Antigravity AI assistant (Gemini models), Anthropic Claude (drafting and editing support), and DeepSeek (occasional code feedback), used alongside local Python 3.13, Quarto, and Typst tooling.
+- **Dates/period:** September 2026 to December 2026 (initial hackathon prototype in September to October 2026; leak-free pipeline audit, Quarto report drafting, figure updates, and slide deck revision in December 2026).
+- **Data confidentiality:** At no point were the raw proprietary data files (`teacher data/`, CSMAR returns, or raw embeddings) uploaded to or viewed by external AI services; all data processing, modeling, and numerical computations ran locally via our Python scripts.
+
+## 2. Purposes {.unnumbered}
+
+- `[x]` **Writing/editing:** Structuring sections, clarifying explanations, and tightening prose drafted by the team.
+- `[ ]` **Translation:** Not used for translating the written report (report drafted directly in English).
+- `[x]` **Code generation/debugging:** Checking for data leakage, adding Ridge standardization/winsorization, writing figure-generation scripts, and debugging Quarto/Typst formatting.
+- `[x]` **Literature/citation search:** Formatting APA 7th references and checking journal metadata against the original course PDFs and publisher records.
+- `[x]` **Data cleaning/analysis:** Auditing sample attrition, missing target returns, and descriptive summary scripts.
+- `[x]` **Interpretation of results:** Double-checking calibration vs. ranking trade-offs, statistical power caveats, and limitations.
+- `[x]` **Figure/table generation:** Building matplotlib scripts (`04_generate_report_figures.py`) and formatting Typst tables from saved script outputs.
+- `[x]` **Other:** Packaging a static zero-backend web demo snapshot (`scripts/export_static_demo.py`) and automating vector slide formatting (`build_presentation.py`).
+
+## 3. Verification statement {.unnumbered}
+
+- All reported numerical results were computed by our scripts: **Yes**
+- All citations were checked against original sources: **Yes**
+- All code was run and outputs saved: **Yes**
+- AI-generated text was edited and checked for factual accuracy: **Yes**
+- Any AI-generated numbers/citations were independently verified: **Yes**
+
+## 4. AI Use Disclosure Appendix {.unnumbered}
+
+Complete, unedited conversation transcripts for every AI thread that materially influenced this report, including all follow-up prompts and corrections (not a curated list), are exported and submitted alongside this report in the group zip archive (`Team_Adastra.zip`).
+
+## 5. Signed statement {.unnumbered}
+
+We confirm that the above disclosure is complete and accurate. We understand that undisclosed or unverified AI-generated content is an academic integrity issue.
+
+```{=typst}
+#v(3pt)
+#table(
+  columns: (1.5fr, 1.8fr, 0.9fr),
+  inset: (x: 8pt, y: 7pt),
+  stroke: (x, y) => (
+    top: if y == 0 { 1.0pt + rgb("#181A1F") } else { 0.4pt + rgb("#CBD5E1") },
+    bottom: if y == 4 { 1.0pt + rgb("#181A1F") } else { 0.4pt + rgb("#CBD5E1") },
+    left: none,
+    right: none,
+  ),
+  [*Name*], [*Signature*], [*Date*],
+  [Adriel Kourlate], [], [],
+  [Khushi Mistry], [], [],
+  [Dong Zixuan], [], [],
+  [Aadithyan Sajith Kumar], [], [],
+)
+```

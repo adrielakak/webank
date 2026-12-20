@@ -1,0 +1,33 @@
+{
+  "val_year": 2022,
+  "train_years": "2018-2021",
+  "n_trials": 15,
+  "lgbm_unweighted": {
+    "best_val_ovr_auc": 0.54012,
+    "params": {
+      "n_estimators": 303,
+      "learning_rate": 0.03081050122198197,
+      "max_depth": 5,
+      "num_leaves": 31,
+      "min_child_samples": 97,
+      "colsample_bytree": 0.8878338511058235,
+      "subsample": 0.8325398470083344,
+      "reg_alpha": 3.4330447331061884,
+      "reg_lambda": 2.6008312687264876
+    }
+  },
+  "lgbm_balanced": {
+    "best_val_ovr_auc": 0.55847,
+    "params": {
+      "n_estimators": 207,
+      "learning_rate": 0.0675634406756114,
+      "max_depth": 4,
+      "num_leaves": 36,
+      "min_child_samples": 103,
+      "colsample_bytree": 0.7463109107114899,
+      "subsample": 0.8800091130357502,
+      "reg_alpha": 1.9717991844279357,
+      "reg_lambda": 4.63176350721605
+    }
+  }
+}
